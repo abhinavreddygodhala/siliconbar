@@ -1,6 +1,6 @@
 cask "siliconbar" do
-  version "1.0.0"
-  sha256 "9e7a53d798d5f5e90ed5d0ef81a01d56ff0a4c82b12da2bbc605ef08f097cf2c"
+  version "1.0.1"
+  sha256 "31bba838e3b30456cc38547cf6d25b4f219185ccfce22fa25cf9b989511dd7f8"
 
   url "https://github.com/abhinavreddygodhala/siliconbar/releases/download/v#{version}/Siliconbar-#{version}.dmg"
   name "Siliconbar"
