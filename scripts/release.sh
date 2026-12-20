@@ -13,7 +13,7 @@ DMG="dist/MemoryWidget-$VERSION.dmg"
 SHA="$(shasum -a 256 "$DMG" | awk '{print $1}')"
 
 gh release create "v$VERSION" "$DMG" --repo "$REPO" --title "Memory Widget $VERSION" \
-  --notes "Universal build (Apple silicon + Intel), macOS 14+. See the README for install and Gatekeeper notes."
+  --notes-file "docs/release-notes/v$VERSION.md"
 
 mkdir -p Casks
 cat > Casks/memory-widget.rb <<CASK
