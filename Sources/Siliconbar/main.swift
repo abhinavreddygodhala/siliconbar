@@ -3,7 +3,7 @@ import SwiftUI
 
 // MARK: - Entry point
 
-/// `MemoryWidget --dump` prints one reading to stdout, for checking the counters without the UI.
+/// `Siliconbar --dump` prints one reading to stdout, for checking the counters without the UI.
 func runDump() {
     let monitor = Monitor()
     _ = monitor.collect()
@@ -41,7 +41,7 @@ func runDump() {
 
 
 
-/// `MemoryWidget --selftest` checks the chip-detection logic against the channel naming used by each Apple-silicon
+/// `Siliconbar --selftest` checks the chip-detection logic against the channel naming used by each Apple-silicon
 /// generation (names taken from the open-source monitors macmon and SocPowerBuddy, plus this Mac's own dump).
 func runSelfTest() -> Int32 {
     var failures = 0
@@ -124,7 +124,7 @@ func runSelfTest() -> Int32 {
     return failures == 0 ? 0 : 1
 }
 
-/// `MemoryWidget --render <dir>` writes PNGs of the dashboard (light + dark) and the menu bar strip.
+/// `Siliconbar --render <dir>` writes PNGs of the dashboard (light + dark) and the menu bar strip.
 @MainActor func runRender(into dir: String) {
     let monitor = Monitor()
     monitor.start()

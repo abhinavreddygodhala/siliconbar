@@ -79,7 +79,7 @@ final class DisplayOptions: ObservableObject {
 struct DashboardView: View {
     @ObservedObject var monitor: Monitor
     @ObservedObject private var options = DisplayOptions.shared
-    @State private var editing = ProcessInfo.processInfo.environment["MW_EDITING"] != nil   // test hook
+    @State private var editing = ProcessInfo.processInfo.environment["SB_EDITING"] != nil   // test hook
 
     var body: some View {
         let s = monitor.snapshot

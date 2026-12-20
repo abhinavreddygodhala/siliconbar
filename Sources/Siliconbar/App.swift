@@ -209,7 +209,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         menu.addItem(checkboxItem("Launch at Login", id: "login", on: SMAppService.mainApp.status == .enabled,
                                   action: #selector(loginToggled(_:))))
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: "Quit Memory Widget", action: #selector(quit), keyEquivalent: "q")
+        let quit = NSMenuItem(title: "Quit Siliconbar", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
 

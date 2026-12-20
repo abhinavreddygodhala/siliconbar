@@ -1,6 +1,6 @@
 .build/
 .swiftpm/
-MemoryWidget.app/
+Siliconbar.app/
 *.xcodeproj
 xcuserdata/
 .DS_Store

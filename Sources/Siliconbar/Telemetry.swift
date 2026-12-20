@@ -772,11 +772,11 @@ final class Monitor: ObservableObject {
     @Published private(set) var countersAvailable = true
     let chip: ChipInfo
 
-    /// MW_NO_IOREPORT=1 forces the fallback path (as on Intel Macs and VMs), for testing.
-    let sampler = ProcessInfo.processInfo.environment["MW_NO_IOREPORT"] == nil ? IOReportSampler() : nil
+    /// SB_NO_IOREPORT=1 forces the fallback path (as on Intel Macs and VMs), for testing.
+    let sampler = ProcessInfo.processInfo.environment["SB_NO_IOREPORT"] == nil ? IOReportSampler() : nil
     private let sensors = SensorReader()
     private let ticks = CPUTicks()
-    private let queue = DispatchQueue(label: "memorywidget.telemetry", qos: .utility)
+    private let queue = DispatchQueue(label: "siliconbar.telemetry", qos: .utility)
     private var timer: DispatchSourceTimer?
     private var detailVisible = false
     private var tick = 0

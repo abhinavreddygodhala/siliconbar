@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "MemoryWidget",
+    name: "Siliconbar",
     platforms: [.macOS(.v14)],
     targets: [
         .executableTarget(
-            name: "MemoryWidget",
-            path: "Sources/MemoryWidget",
+            name: "Siliconbar",
+            path: "Sources/Siliconbar",
             linkerSettings: [.linkedFramework("IOKit")]
         )
     ]

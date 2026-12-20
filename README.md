@@ -1,4 +1,4 @@
-# Memory Widget
+# Siliconbar
 
 A native macOS menu bar monitor for CPU, GPU, memory, swap, power, Neural Engine and temperature. Click the menu bar item for a full dashboard.
 
@@ -19,28 +19,28 @@ Requires macOS 14 (Sonoma) or later. Works on Apple silicon and Intel (universal
 ### Homebrew
 
 ```sh
-brew tap abhinavreddygodhala/memory-widget https://github.com/abhinavreddygodhala/memory-widget
-brew install --cask memory-widget
+brew tap abhinavreddygodhala/siliconbar https://github.com/abhinavreddygodhala/siliconbar
+brew install --cask siliconbar
 ```
 
 Update or remove later:
 
 ```sh
-brew upgrade --cask memory-widget
-brew uninstall --cask --zap memory-widget   # --zap also deletes saved preferences
+brew upgrade --cask siliconbar
+brew uninstall --cask --zap siliconbar   # --zap also deletes saved preferences
 ```
 
 ### Download the DMG
 
-1. Download `MemoryWidget-<version>.dmg` from the [latest release](https://github.com/abhinavreddygodhala/memory-widget/releases/latest).
-2. Open it and drag **Memory Widget** to **Applications**.
+1. Download `Siliconbar-<version>.dmg` from the [latest release](https://github.com/abhinavreddygodhala/siliconbar/releases/latest).
+2. Open it and drag **Siliconbar** to **Applications**.
 3. Launch it from Applications. The item appears in the menu bar (there is no Dock icon).
 
 The app is not notarized by Apple, so the first launch of a downloaded copy is blocked. Allow it once:
 
-- **macOS 15 and later:** open the app, dismiss the warning, then go to **System Settings → Privacy & Security**, scroll to the message about Memory Widget and click **Open Anyway**.
+- **macOS 15 and later:** open the app, dismiss the warning, then go to **System Settings → Privacy & Security**, scroll to the message about Siliconbar and click **Open Anyway**.
 - **macOS 14:** right-click the app and choose **Open**.
-- **Or in Terminal:** `xattr -dr com.apple.quarantine /Applications/MemoryWidget.app`
+- **Or in Terminal:** `xattr -dr com.apple.quarantine /Applications/Siliconbar.app`
 
 The Homebrew install handles this for you.
 
@@ -49,13 +49,13 @@ The Homebrew install handles this for you.
 You need Xcode or the Command Line Tools (`xcode-select --install`) with Swift 5.9 or newer.
 
 ```sh
-git clone https://github.com/abhinavreddygodhala/memory-widget.git
-cd memory-widget
-./build.sh                  # builds MemoryWidget.app (universal: arm64 + x86_64)
-open MemoryWidget.app
+git clone https://github.com/abhinavreddygodhala/siliconbar.git
+cd siliconbar
+./build.sh                  # builds Siliconbar.app (universal: arm64 + x86_64)
+open Siliconbar.app
 ```
 
-To make your own DMG: `scripts/make-dmg.sh` (writes `dist/MemoryWidget-<version>.dmg`).
+To make your own DMG: `scripts/make-dmg.sh` (writes `dist/Siliconbar-<version>.dmg`).
 
 ### Start at login
 
@@ -139,7 +139,7 @@ IOReport and the IOHID event system are **undocumented Apple interfaces**. They 
 Run the binary inside the app bundle:
 
 ```sh
-M=/Applications/MemoryWidget.app/Contents/MacOS/MemoryWidget
+M=/Applications/Siliconbar.app/Contents/MacOS/Siliconbar
 ```
 
 | Flag | What it does |
@@ -147,7 +147,7 @@ M=/Applications/MemoryWidget.app/Contents/MacOS/MemoryWidget
 | `$M --dump` | Prints one reading (chip, memory, CPU tiers, GPU, power, temperature, top processes) and a **diagnostics** block showing which counters and frequency tables were detected. Include it in bug reports. |
 | `$M --selftest` | Runs ~40 checks of the chip-detection logic plus a live check of this Mac. Exits non-zero on failure. |
 | `$M --render <dir>` | Writes dashboard and menu bar PNGs (light and dark) for this machine. |
-| `MW_NO_IOREPORT=1 $M --dump` | Forces the no-counters fallback path, as on Intel Macs or VMs. |
+| `SB_NO_IOREPORT=1 $M --dump` | Forces the no-counters fallback path, as on Intel Macs or VMs. |
 
 ## Troubleshooting
 
@@ -159,24 +159,24 @@ M=/Applications/MemoryWidget.app/Contents/MacOS/MemoryWidget
 
 **ANE reads 0%.** Normal when nothing is using the Neural Engine.
 
-**"MemoryWidget can't be opened."** See the Gatekeeper steps under [Download the DMG](#download-the-dmg).
+**"Siliconbar can't be opened."** See the Gatekeeper steps under [Download the DMG](#download-the-dmg).
 
 ## Uninstall
 
 Right-click the menu bar item, untick **Launch at Login**, and choose **Quit**. Then:
 
-- **Homebrew:** `brew uninstall --cask --zap memory-widget`
-- **Manual:** delete `/Applications/MemoryWidget.app`, and optionally run `defaults delete dev.local.MemoryWidget` to remove saved preferences.
+- **Homebrew:** `brew uninstall --cask --zap siliconbar`
+- **Manual:** delete `/Applications/Siliconbar.app`, and optionally run `defaults delete io.github.abhinavreddygodhala.Siliconbar` to remove saved preferences.
 
 ## Project layout
 
 ```
 Package.swift                 SwiftPM manifest (one executable target, macOS 14, links IOKit)
 build.sh                      Builds the universal app bundle (ad-hoc signed)
-scripts/make-dmg.sh           Builds the app and packages dist/MemoryWidget-<version>.dmg
+scripts/make-dmg.sh           Builds the app and packages dist/Siliconbar-<version>.dmg
 scripts/release.sh            Publishes a GitHub release and updates the Homebrew cask
-Casks/memory-widget.rb        Homebrew cask (written by release.sh)
-Sources/MemoryWidget/
+Casks/siliconbar.rb        Homebrew cask (written by release.sh)
+Sources/Siliconbar/
   main.swift                  Entry point and the --dump / --selftest / --render modes
   App.swift                   Status item, popover, right-click menu, menu bar rendering
   UI.swift                    SwiftUI dashboard
