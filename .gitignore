@@ -4,3 +4,4 @@ MemoryWidget.app/
 *.xcodeproj
 xcuserdata/
 .DS_Store
+dist/
