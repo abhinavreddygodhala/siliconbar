@@ -23,6 +23,8 @@ brew tap abhinavreddygodhala/siliconbar https://github.com/abhinavreddygodhala/s
 brew install --cask siliconbar
 ```
 
+> **Homebrew 7 and later** refuse casks from third-party taps until you trust them. If `brew install` reports an untrusted tap, run `brew trust abhinavreddygodhala/siliconbar` and install again.
+
 Update or remove later:
 
 ```sh
