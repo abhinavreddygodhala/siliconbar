@@ -40,11 +40,17 @@ brew uninstall --cask --zap siliconbar   # --zap also deletes saved preferences
 2. Open it and drag **Siliconbar** to **Applications**.
 3. Launch it from Applications. The item appears in the menu bar (there is no Dock icon).
 
-The app is not notarized by Apple, so the first launch of a downloaded copy is blocked. Allow it once:
+### "Apple could not verify Siliconbar is free of malware"
 
-- **macOS 15 and later:** open the app, dismiss the warning, then go to **System Settings → Privacy & Security**, scroll to the message about Siliconbar and click **Open Anyway**.
-- **macOS 14:** right-click the app and choose **Open**.
-- **Or in Terminal:** `xattr -dr com.apple.quarantine /Applications/Siliconbar.app`
+Siliconbar is not notarized by Apple (that needs a paid Apple Developer account), so on first launch macOS shows a warning with **Done** and **Move to Trash** buttons. This is the standard dialog for any app that isn't notarized; it is not a virus detection. The full source is in this repo, and you can [build it yourself](#build-from-source) if you'd rather not trust the download.
+
+To allow it, **click Done (not Move to Trash)**, then:
+
+- **macOS 15 and later:** open **System Settings → Privacy & Security**, scroll down to the message saying Siliconbar was blocked, click **Open Anyway**, and authenticate.
+- **macOS 14:** right-click the app and choose **Open**, then **Open** again.
+- **Or in Terminal, on any version:** `xattr -dr com.apple.quarantine /Applications/Siliconbar.app`, then open the app normally.
+
+You only need to do this once.
 
 The Homebrew install handles this for you.
 
