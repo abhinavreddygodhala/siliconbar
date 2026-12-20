@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/icon.png" width="128" alt="Siliconbar icon"></p>
+
 # Siliconbar
 
 A native macOS menu bar monitor for CPU, GPU, memory, swap, power, Neural Engine and temperature. Click the menu bar item for a full dashboard.
@@ -176,6 +178,7 @@ Right-click the menu bar item, untick **Launch at Login**, and choose **Quit**. 
 Package.swift                 SwiftPM manifest (one executable target, macOS 14, links IOKit)
 build.sh                      Builds the universal app bundle (ad-hoc signed)
 scripts/make-dmg.sh           Builds the app and packages dist/Siliconbar-<version>.dmg
+scripts/make-icon.sh           Regenerates Resources/AppIcon.icns from scripts/make-icon.swift
 scripts/release.sh            Publishes a GitHub release and updates the Homebrew cask
 Casks/siliconbar.rb        Homebrew cask (written by release.sh)
 Sources/Siliconbar/
@@ -183,7 +186,8 @@ Sources/Siliconbar/
   App.swift                   Status item, popover, right-click menu, menu bar rendering
   UI.swift                    SwiftUI dashboard
   Telemetry.swift             Data collection and chip-detection logic
-docs/                         README screenshots
+Resources/AppIcon.icns         App icon (copied into the bundle by build.sh)
+docs/                         README screenshots and release notes
 ```
 
 ## Limitations
