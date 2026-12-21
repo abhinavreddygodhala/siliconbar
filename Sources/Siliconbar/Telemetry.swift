@@ -770,6 +770,9 @@ final class Monitor: ObservableObject {
     @Published private(set) var history = History()
     @Published private(set) var topProcesses: [ProcessMem] = []
     @Published private(set) var countersAvailable = true
+    /// Seconds between readings. Chosen in the dashboard settings and remembered across launches.
+    @Published private(set) var refreshInterval: Double
+    static let intervalChoices: [Double] = [1, 3, 5, 10]
     let chip: ChipInfo
 
     /// SB_NO_IOREPORT=1 forces the fallback path (as on Intel Macs and VMs), for testing.
@@ -779,11 +782,27 @@ final class Monitor: ObservableObject {
     private let queue = DispatchQueue(label: "siliconbar.telemetry", qos: .utility)
     private var timer: DispatchSourceTimer?
     private var detailVisible = false
-    private var tick = 0
+    private var lastProcessRefresh = 0.0
+    private var queueInterval: Double          // queue's copy of refreshInterval
+    private var scheduledInterval = 0.0        // what the running timer uses
 
     init() {
         chip = ChipInfo.detect(gpuCores: sensors.gpuCoreCount())
         countersAvailable = sampler != nil
+        let saved = UserDefaults.standard.double(forKey: "refreshInterval")
+        let interval = Self.intervalChoices.contains(saved) ? saved : 5
+        refreshInterval = interval
+        queueInterval = interval
+    }
+
+    func setRefreshInterval(_ seconds: Double) {
+        guard Self.intervalChoices.contains(seconds), seconds != refreshInterval else { return }
+        refreshInterval = seconds
+        UserDefaults.standard.set(seconds, forKey: "refreshInterval")
+        queue.async { [weak self] in
+            self?.queueInterval = seconds
+            self?.reconcile()
+        }
     }
 
     var diagnostics: [String] {
@@ -792,13 +811,25 @@ final class Monitor: ObservableObject {
         return lines
     }
 
+    /// Sampling runs only while something can show it: the menu bar item is on screen, or the dashboard is open.
+    /// Everything below touches its state on `queue` only.
+    private var started = false
+    private var barVisible = true
+
     func start() {
-        guard timer == nil else { return }
-        let t = DispatchSource.makeTimerSource(queue: queue)
-        t.schedule(deadline: .now() + 1, repeating: 1.0, leeway: .milliseconds(100))
-        t.setEventHandler { [weak self] in self?.step() }
-        t.resume()
-        timer = t
+        queue.async { [weak self] in
+            self?.started = true
+            self?.reconcile()
+        }
+    }
+
+    /// The menu bar item is on screen (not hidden, screen on, session active).
+    func setBarVisible(_ visible: Bool) {
+        queue.async { [weak self] in
+            guard let self, self.barVisible != visible else { return }
+            self.barVisible = visible
+            self.reconcile()
+        }
     }
 
     /// The process list is only worth computing while the dashboard is on screen.
@@ -807,7 +838,35 @@ final class Monitor: ObservableObject {
             guard let self else { return }
             self.detailVisible = visible
             if visible { self.refreshProcesses() }
+            self.reconcile()
         }
+    }
+
+    /// Starts, retimes or stops the timer so it only ticks while someone can see the result.
+    private func reconcile() {
+        let shouldRun = started && (barVisible || detailVisible)
+        if shouldRun, timer == nil {
+            // The counters are deltas since the previous read. Take a throwaway reading so the first tick
+            // covers one interval, not the whole time we were paused.
+            _ = collect()
+            let t = DispatchSource.makeTimerSource(queue: queue)
+            t.setEventHandler { [weak self] in self?.step() }
+            schedule(t)
+            t.resume()
+            timer = t
+        } else if shouldRun, let t = timer, scheduledInterval != queueInterval {
+            schedule(t)
+        } else if !shouldRun, let t = timer {
+            t.cancel()
+            timer = nil
+        }
+    }
+
+    /// First reading after 1 s (so a launch, resume or new setting shows up quickly), then the chosen beat.
+    private func schedule(_ t: DispatchSourceTimer) {
+        scheduledInterval = queueInterval
+        let leeway = Int(min(1000, queueInterval * 200))      // slack lets the OS coalesce wakeups
+        t.schedule(deadline: .now() + 1, repeating: queueInterval, leeway: .milliseconds(leeway))
     }
 
     func collect() -> Snapshot {
@@ -834,8 +893,8 @@ final class Monitor: ObservableObject {
 
     private func step() {
         let snap = collect()
-        tick += 1
-        if detailVisible && tick % 3 == 0 { refreshProcesses() }
+        // Walking every process is the costliest part of a tick, so it never runs more than every 3 s.
+        if detailVisible, ProcessInfo.processInfo.systemUptime - lastProcessRefresh >= 3 { refreshProcesses() }
         DispatchQueue.main.async {
             self.snapshot = snap
             self.history.push(snap)
@@ -843,6 +902,7 @@ final class Monitor: ObservableObject {
     }
 
     private func refreshProcesses() {
+        lastProcessRefresh = ProcessInfo.processInfo.systemUptime
         let procs = ProcessReader.topByMemory(limit: 3)
         DispatchQueue.main.async { self.topProcesses = procs }
     }

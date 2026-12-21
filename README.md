@@ -95,12 +95,16 @@ With nothing saved, the bar shows CPU, GPU, MEM, SWAP, PWR and ANE. Columns your
 
 **Dashboard:**
 
-- **Memory**: used GB, 60-second history, a stacked bar (App / Wired / Compressed / Cached), swap and the memory-pressure state. Definitions match Activity Monitor.
+- **Memory**: used GB, a history of the last 60 readings (5 minutes at the default refresh), a stacked bar (App / Wired / Compressed / Cached), swap and the memory-pressure state. Definitions match Activity Monitor.
 - **Processors**: one row per CPU tier (for example `P-CPU` and `S-CPU` on an M5 Pro) with usage, core count, frequency and history, plus GPU (utilization, frequency, memory) and the Neural Engine.
 - **Power & Thermals**: CPU / GPU / ANE / DRAM watts, the total, and die temperature.
 - **Top Memory Users**: the top three apps, with helper processes rolled up into their app (a browser and its renderers count as one).
 
-It uses about 1% CPU and ~45 MB of RAM. The process list is only refreshed while the dashboard is open.
+It uses well under 1% CPU at the default 5-second refresh and ~45 MB of RAM. To keep power draw low:
+
+- Readings are taken every 5 seconds by default. Choose 1, 3, 5 or 10 seconds under **Refresh every**: click the menu bar item, then the sliders button at the top right of the dashboard. The choice is remembered.
+- Sampling pauses completely while the menu bar item can't be seen (display or Mac asleep, another user's session in front, the item hidden or the menu bar auto-hidden) and resumes when it is back.
+- The dashboard is only built while it is open, and the process list is only refreshed then.
 
 ### About the ANE percentage
 

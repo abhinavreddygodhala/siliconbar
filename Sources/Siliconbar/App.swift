@@ -127,6 +127,14 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     private var cancellables = Set<AnyCancellable>()
     private let defaults = UserDefaults.standard
 
+    // What the bar currently shows, so identical text isn't re-rendered every second.
+    private var renderedKey = ""
+    // Reasons the menu bar item can't be seen; any of them pauses sampling.
+    private var screenAsleep = false
+    private var systemAsleep = false
+    private var sessionInactive = false
+    private var barActive = true
+
     private var stats: [BarStat] {
         didSet {
             defaults.set(stats.map(\.rawValue), forKey: "barStats")
@@ -148,10 +156,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
         popover.behavior = .transient
         popover.animates = true
-        popover.delegate = self
-        let host = NSHostingController(rootView: DashboardView(monitor: monitor))
-        host.sizingOptions = [.preferredContentSize]
-        popover.contentViewController = host
+        popover.delegate = self      // the dashboard view is created on open and released on close
 
         monitor.$snapshot
             .receive(on: DispatchQueue.main)
@@ -159,6 +164,56 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             .store(in: &cancellables)
 
         refresh(monitor.snapshot)
+        observeVisibility()
+    }
+
+    // MARK: visibility
+
+    /// Sampling is paused whenever the menu bar item can't be seen: hidden or covered (full-screen app, menu bar
+    /// auto-hidden), display asleep, system asleep, or another user's session in front.
+    private func observeVisibility() {
+        // The status item's window moves when the menu bar auto-hides or the item is pushed off screen.
+        // (Its occlusionState is no use here: it never reports .visible for status bar windows.)
+        let nc = NotificationCenter.default
+        for name in [NSWindow.didMoveNotification, NSWindow.didResizeNotification, NSWindow.didChangeScreenNotification,
+                     NSWindow.didChangeOcclusionStateNotification] {
+            nc.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                guard let self, let window = note.object as? NSWindow, window === self.statusItem.button?.window else { return }
+                self.updateActivity()
+            }
+        }
+        let ws = NSWorkspace.shared.notificationCenter
+        let flags: [(NSNotification.Name, ReferenceWritableKeyPath<StatusItemController, Bool>, Bool)] = [
+            (NSWorkspace.screensDidSleepNotification, \.screenAsleep, true),
+            (NSWorkspace.screensDidWakeNotification, \.screenAsleep, false),
+            (NSWorkspace.willSleepNotification, \.systemAsleep, true),
+            (NSWorkspace.didWakeNotification, \.systemAsleep, false),
+            (NSWorkspace.sessionDidResignActiveNotification, \.sessionInactive, true),
+            (NSWorkspace.sessionDidBecomeActiveNotification, \.sessionInactive, false),
+        ]
+        for (name, key, value) in flags {
+            ws.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                guard let self else { return }
+                self[keyPath: key] = value
+                self.updateActivity()
+            }
+        }
+        updateActivity()
+    }
+
+    /// Whether the item is actually drawn on a display. When unsure (not laid out yet) this says yes: a wrong
+    /// "yes" costs a little power, a wrong "no" would freeze the numbers.
+    private var itemOnScreen: Bool {
+        guard statusItem.isVisible else { return false }
+        guard let window = statusItem.button?.window, window.frame.height > 0 else { return true }
+        return window.isVisible && NSScreen.screens.contains { $0.frame.intersects(window.frame) }
+    }
+
+    private func updateActivity() {
+        let active = itemOnScreen && !screenAsleep && !systemAsleep && !sessionInactive
+        guard active != barActive else { return }
+        barActive = active
+        monitor.setBarVisible(active)
     }
 
     // MARK: status item
@@ -167,6 +222,10 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         guard let button = statusItem.button else { return }
         let shown = stats.filter { $0.isSupported(snapshot) }
         let visible = shown.isEmpty ? stats : shown
+        // Most ticks don't change a single printed digit; skip drawing and layout when nothing would differ.
+        let key = visible.map { "\($0.rawValue)=\($0.value(snapshot))" }.joined(separator: "|")
+        guard key != renderedKey else { return }
+        renderedKey = key
         button.image = BarRenderer.image(stats: visible, snapshot: snapshot)
         button.imagePosition = .imageOnly
         button.setAccessibilityLabel(visible.map { "\($0.spoken) \($0.value(snapshot))" }.joined(separator: ", "))
@@ -186,12 +245,17 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     private func showPopover() {
         guard let button = statusItem.button else { return }
+        monitor.setDetailVisible(true)
+        let host = NSHostingController(rootView: DashboardView(monitor: monitor))
+        host.sizingOptions = [.preferredContentSize]
+        popover.contentViewController = host
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         NSApp.activate(ignoringOtherApps: true)
-        monitor.setDetailVisible(true)
     }
 
     func popoverDidClose(_ notification: Notification) {
+        // Drop the SwiftUI tree: a hidden dashboard would otherwise keep re-rendering on every sample.
+        popover.contentViewController = nil
         monitor.setDetailVisible(false)
     }
 

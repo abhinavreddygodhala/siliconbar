@@ -106,7 +106,7 @@ struct DashboardView: View {
                 .accessibilityHidden(editing)
 
                 if editing {
-                    MetricPicker(options: options)
+                    MetricPicker(options: options, monitor: monitor)
                         .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
                 }
             }
@@ -114,7 +114,6 @@ struct DashboardView: View {
         }
         .padding(14)
         .frame(width: 348)
-        .animation(.smooth(duration: 0.4), value: s)
         .animation(.smooth(duration: 0.25), value: options.hidden)
         .animation(.smooth(duration: 0.25), value: editing)
     }
@@ -159,6 +158,7 @@ struct HeaderButton: View {
 
 struct MetricPicker: View {
     @ObservedObject var options: DisplayOptions
+    @ObservedObject var monitor: Monitor
 
     var body: some View {
         Card {
@@ -185,7 +185,31 @@ struct MetricPicker: View {
                 }
             }
             .padding(.top, 2)
+
+            Divider().opacity(0.5)
+
+            HStack {
+                HStack(spacing: 8) {
+                    Image(systemName: "timer").frame(width: 20).foregroundStyle(.secondary)
+                    Text("Refresh every")
+                }
+                .font(.subheadline)
+                Spacer()
+                Picker("Refresh every", selection: Binding(get: { monitor.refreshInterval },
+                                                          set: { monitor.setRefreshInterval($0) })) {
+                    ForEach(Monitor.intervalChoices, id: \.self) { Text(Self.label($0)).tag($0) }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize()
+            }
+            Text("Longer intervals use less power.")
+                .font(.caption).foregroundStyle(.secondary)
         }
+    }
+
+    private static func label(_ seconds: Double) -> String {
+        seconds == 1 ? "1 second" : "\(Int(seconds)) seconds"
     }
 }
 
@@ -240,7 +264,6 @@ struct MemoryCard: View {
                         Text(Fmt.gb(memory.used))
                             .font(.system(size: 36, weight: .semibold, design: .rounded))
                             .monospacedDigit()
-                            .contentTransition(.numericText())
                         Text("GB").font(.title3.weight(.medium)).foregroundStyle(.secondary)
                     }
                     Text("of \(Fmt.gb(memory.total, digits: 0)) GB used")
@@ -270,7 +293,6 @@ struct MemoryCard: View {
                 Spacer()
                 Text("\(Fmt.gb(memory.swapUsed, digits: 2)) of \(Fmt.gb(memory.swapTotal, digits: 2)) GB")
                     .font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
-                    .contentTransition(.numericText())
             }
         }
     }
@@ -399,7 +421,6 @@ struct MetricRow: View {
                 Text(value)
                     .font(.system(.title3, design: .rounded).weight(.semibold))
                     .monospacedDigit()
-                    .contentTransition(.numericText())
                 Text(detail).font(.caption).monospacedDigit().foregroundStyle(.secondary)
             }
             .frame(width: 76, alignment: .trailing)
@@ -424,7 +445,6 @@ struct PowerCard: View {
                 if available && hasPower {
                     Text("\(Fmt.watts(p.total)) W")
                         .font(.subheadline.weight(.semibold)).monospacedDigit()
-                        .contentTransition(.numericText())
                 }
             }
             if hasPower {
@@ -457,7 +477,6 @@ struct Stat: View {
             Text(label).font(.caption2.weight(.medium)).foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 1) {
                 Text(value).font(.system(.callout, design: .rounded).weight(.semibold)).monospacedDigit()
-                    .contentTransition(.numericText())
                 Text(unit).font(.caption2).foregroundStyle(.secondary)
             }
         }
