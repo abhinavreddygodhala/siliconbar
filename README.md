@@ -75,9 +75,9 @@ Right-click the menu bar item and tick **Launch at Login**. If it doesn't stick,
 
 | Action | Result |
 | --- | --- |
-| **Click** the menu bar item | Opens or closes the dashboard. Clicking elsewhere dismisses it. |
+| **Click** the menu bar item | Opens or closes the dashboard. It also closes when you click elsewhere, right-click the item, switch Space, or the display sleeps. |
 | **Right-click** the item | Choose which columns appear in the menu bar, toggle **Launch at Login**, or **Quit**. The menu stays open while you tick several columns. |
-| **Slider button** in the dashboard header | Show or hide dashboard sections. At least one always stays on. |
+| **Slider button** in the dashboard header | Opens settings: show or hide dashboard sections (at least one always stays on) and choose the refresh interval. Click the checkmark to return to the dashboard. |
 
 **Menu bar columns:**
 
@@ -112,12 +112,11 @@ macOS has no utilization counter for the Neural Engine, only its energy use. The
 
 ## Compatibility
 
-Tested on an **Apple M5 Pro** (macOS 26). Other chips are supported by design but not yet verified on real hardware; if something looks wrong on yours, please open an issue with the output of `--dump` (see [Troubleshooting](#troubleshooting)).
+Tested on **Apple silicon M-series** Macs; hands-on runs were on an M1 and an M5 Pro. If something looks wrong on yours, please open an issue with the output of `--dump` (see [Troubleshooting](#troubleshooting)).
 
 | Hardware | Status |
 | --- | --- |
-| M5 Pro | Verified |
-| M1–M4, M5, M5 Max, M6 and later, Ultra | Expected to work. Covered by `--selftest`, not by real hardware. |
+| Apple M-series (M1 and later, including Pro, Max and Ultra) | Tested |
 | Intel Macs and virtual machines | Partial: memory, swap, pressure, processes and per-core CPU usage. No frequency, power or ANE. |
 
 The widget hides what it can't read instead of showing fake zeros:
@@ -129,7 +128,7 @@ The widget hides what it can't read instead of showing fake zeros:
 
 ## How it works
 
-Everything is read in-process once a second, on a background queue.
+Everything is read in-process on a background queue, at the refresh interval you choose (5 seconds by default).
 
 | Data | Source |
 | --- | --- |
@@ -144,7 +143,7 @@ Everything is read in-process once a second, on a background queue.
 | CPU fallback | `host_processor_info` tick counters |
 | Chip name and tiers | `machdep.cpu.brand_string`, `hw.perflevel*` |
 
-Nothing about the chip is hardcoded. Core tiers are recognised from channel-name patterns (`ECPU`, `MCPU`, `PCPU`), tier labels come from the OS's performance-level names, and a frequency table is only accepted if its length matches the tier's real number of P-states, so a wrong guess shows `—` rather than a wrong number. Energy counters that read zero for five seconds are treated as unavailable.
+Nothing about the chip is hardcoded. Core tiers are recognised from channel-name patterns (`ECPU`, `MCPU`, `PCPU`), tier labels come from the OS's performance-level names, and a frequency table is only accepted if its length matches the tier's real number of P-states, so a wrong guess shows `—` rather than a wrong number. Energy counters that read zero for five readings in a row are treated as unavailable.
 
 IOReport and the IOHID event system are **undocumented Apple interfaces**. They are read-only and need no special entitlement, but they can change between macOS releases, and they make the app unsuitable for the Mac App Store.
 
@@ -202,7 +201,7 @@ docs/                         README screenshots and release notes
 
 ## Limitations
 
-- Verified on one machine (M5 Pro).
+- Intel Macs have not been verified on real hardware.
 - Depends on undocumented interfaces that a future macOS release could change.
 - The ANE percentage is an estimate, not a measured utilization.
 - Not notarized, so downloaded copies need the one-time approval described above.

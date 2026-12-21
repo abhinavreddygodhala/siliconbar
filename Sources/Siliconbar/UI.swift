@@ -80,42 +80,35 @@ struct DashboardView: View {
     @ObservedObject var monitor: Monitor
     @ObservedObject private var options = DisplayOptions.shared
     @State private var editing = ProcessInfo.processInfo.environment["SB_EDITING"] != nil   // test hook
-
     var body: some View {
         let s = monitor.snapshot
         VStack(spacing: 10) {
             header
-            ZStack(alignment: .top) {
-                VStack(spacing: 10) {
-                    if options.shows(.memory) {
-                        MemoryCard(memory: s.memory, history: monitor.history.memory)
-                    }
-                    if options.shows(.cpu) || options.shows(.gpu) || options.shows(.ane) {
-                        ProcessingCard(snapshot: s, history: monitor.history, available: monitor.countersAvailable,
-                                       showCPU: options.shows(.cpu), showGPU: options.shows(.gpu), showANE: options.shows(.ane))
-                    }
-                    if options.shows(.power), s.soc?.powerAvailable != false || s.dieTemp != nil {
-                        PowerCard(snapshot: s, history: monitor.history.power, available: monitor.countersAvailable)
-                    }
-                    if options.shows(.processes) {
-                        ProcessesCard(processes: monitor.topProcesses)
-                    }
+            // Settings replace the dashboard, so the popover fits the picker and holds that size while you tick
+            // and untick. The new selection is laid out once, when you're done.
+            if editing {
+                MetricPicker(options: options, monitor: monitor)
+            } else {
+                if options.shows(.memory) {
+                    MemoryCard(memory: s.memory, history: monitor.history.memory)
                 }
-                .opacity(editing ? 0 : 1)
-                .allowsHitTesting(!editing)
-                .accessibilityHidden(editing)
-
-                if editing {
-                    MetricPicker(options: options, monitor: monitor)
-                        .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
+                if options.shows(.cpu) || options.shows(.gpu) || options.shows(.ane) {
+                    ProcessingCard(snapshot: s, history: monitor.history, available: monitor.countersAvailable,
+                                   showCPU: options.shows(.cpu), showGPU: options.shows(.gpu), showANE: options.shows(.ane))
+                }
+                if options.shows(.power), s.soc?.powerAvailable != false || s.dieTemp != nil {
+                    PowerCard(snapshot: s, history: monitor.history.power, available: monitor.countersAvailable)
+                }
+                if options.shows(.processes) {
+                    ProcessesCard(processes: monitor.topProcesses)
                 }
             }
-            .frame(minHeight: 300, alignment: .top)   // room for the picker even when few sections are shown
         }
         .padding(14)
         .frame(width: 348)
-        .animation(.smooth(duration: 0.25), value: options.hidden)
-        .animation(.smooth(duration: 0.25), value: editing)
+        // Pinned to the top with no animation on the switch: the header stays put while the popover changes height,
+        // even for the frame where the window hasn't caught up with its new content yet.
+        .frame(maxHeight: .infinity, alignment: .top)
     }
 
     private var header: some View {
@@ -128,7 +121,9 @@ struct DashboardView: View {
             HeaderButton(symbol: editing ? "checkmark" : "slider.horizontal.3",
                          active: editing,
                          help: editing ? "Done" : "Choose what the widget shows",
-                         label: editing ? "Done choosing metrics" : "Choose metrics") { editing.toggle() }
+                         label: editing ? "Done choosing metrics" : "Choose metrics") {
+                editing.toggle()
+            }
         }
         .padding(.horizontal, 4)
     }
@@ -163,7 +158,7 @@ struct MetricPicker: View {
     var body: some View {
         Card {
             Text("Show in widget").font(.subheadline.weight(.semibold))
-            Text("Hide what you don't need. The rest gets more room, so everything is larger at the same window size.")
+            Text("Hide what you don't need. The dashboard updates when you click the checkmark.")
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 8) {

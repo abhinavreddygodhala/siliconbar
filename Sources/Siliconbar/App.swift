@@ -134,6 +134,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     private var systemAsleep = false
     private var sessionInactive = false
     private var barActive = true
+    private var outsideClickMonitor: Any?          // installed only while the dashboard is open
 
     private var stats: [BarStat] {
         didSet {
@@ -195,8 +196,13 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             ws.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 guard let self else { return }
                 self[keyPath: key] = value
+                if value { self.popover.close() }      // an open dashboard would keep sampling behind a dark screen
                 self.updateActivity()
             }
+        }
+        // Switching Space doesn't deactivate the app, so .transient alone would leave the dashboard up.
+        ws.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.popover.close()
         }
         updateActivity()
     }
@@ -251,9 +257,20 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         popover.contentViewController = host
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         NSApp.activate(ignoringOtherApps: true)
+        // Clicks in other apps and other menu bar items don't always dismiss a .transient popover.
+        // A global monitor only sees events sent elsewhere, so clicks in the dashboard or on our icon don't count.
+        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in
+            self?.popover.close()
+        }
     }
 
+    // Animate opening and closing, but resize instantly: an animated resize makes the header slide.
+    func popoverDidShow(_ notification: Notification) { popover.animates = false }
+    func popoverWillClose(_ notification: Notification) { popover.animates = true }
+
     func popoverDidClose(_ notification: Notification) {
+        if let outsideClickMonitor { NSEvent.removeMonitor(outsideClickMonitor) }
+        outsideClickMonitor = nil
         // Drop the SwiftUI tree: a hidden dashboard would otherwise keep re-rendering on every sample.
         popover.contentViewController = nil
         monitor.setDetailVisible(false)
@@ -262,6 +279,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     // MARK: context menu
 
     private func showMenu() {
+        popover.close()      // a right-click on our own icon doesn't count as "outside", so close it ourselves
         // Toggles are checkboxes embedded in the menu: clicking a view inside a menu doesn't dismiss it,
         // so the menu stays open until you click outside (or choose Quit).
         let menu = NSMenu()
